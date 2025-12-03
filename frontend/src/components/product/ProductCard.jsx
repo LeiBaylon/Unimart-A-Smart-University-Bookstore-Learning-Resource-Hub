@@ -3,18 +3,18 @@
  * Displays product information in a card layout
  */
 
-import React from 'react';
+import React, { memo, useMemo, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FiStar, FiShoppingCart } from 'react-icons/fi';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 
-const ProductCard = ({ product }) => {
+const ProductCard = memo(({ product }) => {
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
-  const [adding, setAdding] = React.useState(false);
+  const [adding, setAdding] = useState(false);
 
-  const handleAddToCart = async (e) => {
+  const handleAddToCart = useCallback(async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
       window.location.href = '/login';
@@ -30,25 +30,26 @@ const ProductCard = ({ product }) => {
     } finally {
       setAdding(false);
     }
-  };
+  }, [isAuthenticated, addToCart, product.id]);
 
-  const formatPrice = (price) => {
+  const formatPrice = useCallback((price) => {
     return new Intl.NumberFormat('en-PH', {
       style: 'currency',
       currency: 'PHP'
     }).format(price);
-  };
+  }, []);
 
   return (
     <Link to={`/products/${product.slug || product.id}`} className="block">
       <div className="card hover:shadow-xl transition-shadow duration-300 h-full flex flex-col">
         {/* Product Image */}
         <div className="relative pb-[100%] bg-gray-200 rounded-t-lg overflow-hidden">
-          {product.image_url ? (
+          {product.image_url || product.image ? (
             <img
-              src={product.image_url}
+              src={product.image_url || product.image}
               alt={product.name}
               className="absolute inset-0 w-full h-full object-cover"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-gray-400">
@@ -126,6 +127,6 @@ const ProductCard = ({ product }) => {
       </div>
     </Link>
   );
-};
+});
 
 export default ProductCard;

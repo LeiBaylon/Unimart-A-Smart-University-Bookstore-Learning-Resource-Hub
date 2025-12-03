@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiShoppingCart, FiPackage, FiCreditCard, FiTruck, FiLock, FiShield } from 'react-icons/fi';
 import { toast } from 'react-toastify';
@@ -14,6 +14,7 @@ import api from '../services/api';
 const CheckoutPage = () => {
   const { cart, clearCart } = useCart();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '',
@@ -46,8 +47,8 @@ const CheckoutPage = () => {
 
   const steps = [
     { icon: FiShoppingCart, label: 'Cart', active: false },
-    { icon: FiPackage, label: 'Details', active: false },
-    { icon: FiCreditCard, label: 'Payment', active: true },
+    { icon: FiPackage, label: 'Details', active: true },
+    { icon: FiCreditCard, label: 'Payment', active: false },
     { icon: FiTruck, label: 'Delivery', active: false }
   ];
 
@@ -105,6 +106,15 @@ const CheckoutPage = () => {
       </div>
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="mb-4 relative z-10">
+          <button
+            type="button"
+            onClick={() => navigate('/cart')}
+            className="inline-flex items-center gap-2 text-maroon-600 hover:text-maroon-700 font-semibold"
+          >
+            <FiShoppingCart /> Back to Cart
+          </button>
+        </div>
         <div className="grid lg:grid-cols-3 gap-8">
           <motion.div
             initial={{ opacity: 0, x: -20 }}

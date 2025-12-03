@@ -3,13 +3,57 @@
  * Shopping cart sidebar/panel
  */
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { FiTrash2, FiMinus, FiPlus } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
 const CartPanel = () => {
   const { cart, loading, updateCartItem, removeFromCart } = useCart();
+  const [selectedIds, setSelectedIds] = useState(() => new Set(cart.items.map(i => i.id)));
+
+  // Keep selection in sync if cart contents change (e.g., add/remove)
+  useEffect(() => {
+    setSelectedIds(prev => {
+      const next = new Set();
+      for (const item of cart.items) {
+        // Preserve existing selection when possible
+        if (prev.has(item.id)) next.add(item.id);
+      }
+      // If nothing preserved (first load), select all
+      if (next.size === 0 && cart.items.length > 0) {
+        return new Set(cart.items.map(i => i.id));
+      }
+      return next;
+    });
+  }, [cart.items]);
+
+  const toggleSelected = (id) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const allSelected = useMemo(() => selectedIds.size === cart.items.length, [selectedIds, cart.items.length]);
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(cart.items.map(i => i.id)));
+    }
+  };
+
+  const selectedSummary = useMemo(() => {
+    const total = cart.items.reduce((sum, item) => {
+      if (!selectedIds.has(item.id)) return sum;
+      const unit = item.is_rental ? item.rental_price : item.price;
+      return sum + unit * item.quantity;
+    }, 0);
+    const itemCount = cart.items.reduce((cnt, item) => cnt + (selectedIds.has(item.id) ? item.quantity : 0), 0);
+    return { total, itemCount };
+  }, [cart.items, selectedIds]);
 
   const formatPrice = (price) => {
     return new Intl.NumberFormat('en-PH', {
@@ -66,13 +110,27 @@ const CartPanel = () => {
       <div className="space-y-4">
         {cart.items.map((item) => (
           <div key={item.id} className="card flex gap-4">
+            {/* Select Checkbox */}
+            <div className="flex items-start pt-2 z-10">
+              <input
+                type="checkbox"
+                checked={selectedIds.has(item.id)}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  toggleSelected(item.id);
+                }}
+                aria-label={`Select ${item.name}`}
+                className="w-5 h-5 accent-maroon-600 cursor-pointer"
+              />
+            </div>
             {/* Product Image */}
             <div className="w-24 h-24 bg-gray-200 rounded-lg flex-shrink-0 overflow-hidden">
-              {item.image_url ? (
+              {item.image_url || item.image ? (
                 <img
-                  src={item.image_url}
+                  src={item.image_url || item.image}
                   alt={item.name}
                   className="w-full h-full object-cover"
+                  onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-400">
@@ -133,36 +191,52 @@ const CartPanel = () => {
 
       {/* Cart Summary */}
       <div className="card bg-gray-50">
+        {/* Select All */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={toggleSelectAll}
+              className="w-5 h-5 accent-maroon-600"
+            />
+            <span className="text-gray-700">Select All</span>
+          </div>
+          <span className="text-sm text-gray-500">Selected Items: {selectedSummary.itemCount}</span>
+        </div>
         <div className="space-y-2 mb-4">
           <div className="flex justify-between text-gray-700">
-            <span>Items ({cart.summary.itemCount})</span>
-            <span>{formatPrice(cart.summary.total)}</span>
+            <span>Items ({selectedSummary.itemCount})</span>
+            <span>{formatPrice(selectedSummary.total)}</span>
           </div>
           <div className="flex justify-between text-gray-700">
             <span>Shipping</span>
             <span className="text-green-600">
-              {cart.summary.total >= 1000 ? 'FREE' : formatPrice(100)}
+              {selectedSummary.total >= 1000 ? 'FREE' : formatPrice(100)}
             </span>
           </div>
           <div className="flex justify-between text-gray-700">
             <span>Tax (12%)</span>
-            <span>{formatPrice(cart.summary.total * 0.12)}</span>
+            <span>{formatPrice(selectedSummary.total * 0.12)}</span>
           </div>
           <div className="border-t pt-2 mt-2">
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
               <span className="text-maroon-600">
                 {formatPrice(
-                  cart.summary.total + 
-                  cart.summary.total * 0.12 + 
-                  (cart.summary.total >= 1000 ? 0 : 100)
+                  selectedSummary.total + 
+                  selectedSummary.total * 0.12 + 
+                  (selectedSummary.total >= 1000 ? 0 : 100)
                 )}
               </span>
             </div>
           </div>
         </div>
 
-        <Link to="/checkout" className="btn btn-primary w-full">
+        <Link
+          to={`/checkout${selectedIds.size ? `?selected=${encodeURIComponent(Array.from(selectedIds).join(','))}` : ''}`}
+          className="btn btn-primary w-full"
+        >
           Proceed to Checkout
         </Link>
         <Link to="/products" className="btn btn-secondary w-full mt-2">

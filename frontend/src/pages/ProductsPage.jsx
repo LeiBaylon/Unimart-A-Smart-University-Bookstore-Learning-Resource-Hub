@@ -11,11 +11,23 @@ import { useCart } from '../context/CartContext';
 
 const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [sortBy, setSortBy] = useState('popular');
   const [viewMode, setViewMode] = useState('grid');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const { addToCart } = useCart();
+
+  // Update category when URL parameter changes
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      setSelectedCategory(categoryParam);
+    }
+    const searchParam = searchParams.get('search');
+    if (searchParam) {
+      setSearchQuery(searchParam);
+    }
+  }, [searchParams]);
 
   // Comprehensive product catalog
   const allProducts = [
@@ -151,7 +163,10 @@ const ProductsPage = () => {
             {/* Category Filter */}
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value);
+                setSearchParams({ category: e.target.value });
+              }}
               className="px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-maroon-500 focus:ring-4 focus:ring-maroon-100 transition-all bg-white"
             >
               <option value="all">All Categories</option>

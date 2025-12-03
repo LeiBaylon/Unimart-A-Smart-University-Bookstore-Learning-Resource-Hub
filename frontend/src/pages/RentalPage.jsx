@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FiBook, FiClock, FiCalendar, FiDollarSign, FiCheck, FiInfo } from 'react-icons/fi';
+import { useCart } from '../context/CartContext';
+import { toast } from 'react-toastify';
 
 const RentalPage = () => {
   const [selectedPlan, setSelectedPlan] = useState('semester');
+  const { addToCart } = useCart();
 
   const rentalPlans = [
     {
@@ -348,7 +351,25 @@ const RentalPage = () => {
                     </div>
                   </div>
 
-                  <button className="w-full py-3 bg-maroon-600 text-white rounded-xl font-semibold hover:bg-maroon-700 transition-all duration-300">
+                  <button
+                    onClick={async () => {
+                      try {
+                        const price = selectedPlan === 'year' ? book.yearPrice : book.semesterPrice;
+                        await addToCart({
+                          id: `rental-${book.id}-${selectedPlan}`,
+                          name: `${book.title} (${selectedPlan === 'year' ? 'Academic Year' : 'Semester'} Rental)`,
+                          price,
+                          image: book.image,
+                          author: book.author,
+                          rental: true,
+                          rentalPlan: selectedPlan
+                        }, 1, true);
+                      } catch (err) {
+                        toast.error('Unable to add rental to cart');
+                      }
+                    }}
+                    className="w-full py-3 bg-maroon-600 text-white rounded-xl font-semibold hover:bg-maroon-700 transition-all duration-300"
+                  >
                     Rent Now
                   </button>
                 </div>
@@ -482,7 +503,7 @@ const RentalPage = () => {
               Join thousands of students who are renting instead of buying
             </p>
             <a
-              href="/products"
+              href="#featured-rentals"
               className="inline-block px-8 py-4 bg-white text-maroon-600 rounded-xl font-semibold hover:bg-gray-100 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
             >
               Browse Rental Textbooks

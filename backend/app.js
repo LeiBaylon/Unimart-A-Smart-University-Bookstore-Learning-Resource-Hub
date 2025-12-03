@@ -47,11 +47,26 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
 // Health check
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'success',
-    message: 'Server is running'
-  });
+const { db } = require('./config/firebase');
+app.get('/api/v1/health', async (req, res) => {
+  try {
+    const ts = new Date();
+    await db.collection('_health').doc('api').set({ status: 'ok', ts });
+    res.status(200).json({
+      status: 'success',
+      message: 'Server and Firebase are running',
+      data: {
+        firebase: 'connected',
+        timestamp: ts
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      message: 'Firebase connection failed',
+      error: error.message
+    });
+  }
 });
 
 // 404 handler

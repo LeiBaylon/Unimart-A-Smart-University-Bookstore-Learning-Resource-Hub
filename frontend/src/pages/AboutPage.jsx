@@ -1,12 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import {
   FiTarget, FiHeart, FiAward, FiUsers, FiTrendingUp,
   FiShield, FiZap, FiStar
 } from 'react-icons/fi';
 
 const AboutPage = () => {
+  const { user, isAuthenticated } = useAuth();
   const values = [
     {
       icon: FiTarget,
@@ -302,12 +304,14 @@ const AboutPage = () => {
               Become part of thousands of students saving money on textbooks
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <Link
-                to="/register"
-                className="px-8 py-4 bg-white text-maroon-600 rounded-xl font-semibold hover:bg-gray-100 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
-              >
-                Create Account
-              </Link>
+              {!(isAuthenticated || user) && (
+                <Link
+                  to="/register"
+                  className="px-8 py-4 bg-white text-maroon-600 rounded-xl font-semibold hover:bg-gray-100 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
+                >
+                  Create Account
+                </Link>
+              )}
               <Link
                 to="/contact"
                 className="px-8 py-4 bg-white/10 backdrop-blur-lg border-2 border-white/50 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"

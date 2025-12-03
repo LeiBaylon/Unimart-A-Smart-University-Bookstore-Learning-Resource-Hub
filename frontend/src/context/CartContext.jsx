@@ -47,7 +47,8 @@ export const CartProvider = ({ children }) => {
     try {
       setLoading(true);
       const response = await api.get('/cart');
-      setCart(response.data);
+      // api interceptor returns response.data already
+      setCart(response);
     } catch (error) {
       console.error('Error fetching cart:', error);
     } finally {
@@ -59,69 +60,98 @@ export const CartProvider = ({ children }) => {
     try {
       console.log('Adding to cart:', { product, quantity, isRental, isAuthenticated });
       
+      // Validate product data
+      if (!product) {
+        console.error('Product is null or undefined');
+        throw new Error('Invalid product data');
+      }
+      
+      if (typeof product === 'object' && !product.id) {
+        console.error('Product object missing id:', product);
+        throw new Error('Product must have an id');
+      }
+      
       if (isAuthenticated) {
         // For authenticated users, use API
         const productId = typeof product === 'object' ? product.id : product;
+        const productName = typeof product === 'object' ? product.name : 'Product';
         console.log('Posting to API with productId:', productId);
-        await api.post('/cart', { productId, quantity, isRental });
+        
+        const response = await api.post('/cart', { productId, quantity, isRental });
+        console.log('API response:', response);
+        
         await fetchCart();
-        toast.success(`${typeof product === 'object' ? product.name : 'Product'} added to cart!`);
+        
+        // Show success notification
+        toast.success(`${productName} added to cart!`);
       } else {
         // For non-authenticated users, use localStorage
         const productData = typeof product === 'object' ? product : { id: product };
+        const productName = productData.name || 'Product';
         console.log('Using localStorage with product:', productData);
         
+        // Update cart state
         setCart(prevCart => {
-          const existingItemIndex = prevCart.items.findIndex(
-            item => item.product?.id === productData.id || item.id === productData.id
+          const currentItems = Array.isArray(prevCart?.items) ? prevCart.items : [];
+          const existingItemIndex = currentItems.findIndex(
+            item => (item.product?.id === productData.id) || (item.id === productData.id)
           );
 
           let newItems;
           if (existingItemIndex > -1) {
             // Update quantity if item exists
-            newItems = [...prevCart.items];
+            newItems = [...currentItems];
             newItems[existingItemIndex] = {
               ...newItems[existingItemIndex],
-              quantity: newItems[existingItemIndex].quantity + quantity
+              quantity: (newItems[existingItemIndex].quantity || 0) + quantity
             };
           } else {
             // Add new item
             newItems = [
-              ...prevCart.items,
+              ...currentItems,
               {
                 id: productData.id,
                 product: productData,
                 quantity,
                 isRental,
-                price: productData.price
+                price: productData.price || 0
               }
             ];
           }
 
           // Calculate summary
-          const itemCount = newItems.reduce((sum, item) => sum + item.quantity, 0);
+          const itemCount = newItems.reduce((sum, item) => sum + (item.quantity || 0), 0);
           const total = newItems.reduce(
-            (sum, item) => sum + (item.product?.price || item.price || 0) * item.quantity,
+            (sum, item) => {
+              const price = item.product?.price || item.price || 0;
+              const qty = item.quantity || 0;
+              return sum + (price * qty);
+            },
             0
           );
-
-          toast.success(`${productData.name || 'Product'} added to cart!`);
           
           return {
             items: newItems,
             summary: { total, itemCount }
           };
         });
+        
+        // Show success notification outside of setState
+        toast.success(`${productName} added to cart!`);
       }
     } catch (error) {
       console.error('Error adding to cart:', error);
       console.error('Error details:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
+        message: error?.message,
+        response: error?.response?.data,
+        status: error?.response?.status
       });
-      toast.error(`Failed to add item to cart: ${error.message || 'Unknown error'}`);
-      // Don't throw error to prevent UI disruption
+      
+      const errorMessage = typeof error === 'string'
+        ? error
+        : (error?.message || error?.response?.data?.message || 'Failed to add item to cart');
+      toast.error(String(errorMessage));
+      // Do not rethrow to avoid uncaught runtime errors in UI
     }
   };
 

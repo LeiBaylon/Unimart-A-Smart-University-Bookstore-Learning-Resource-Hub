@@ -51,8 +51,8 @@ exports.register = async (req, res, next) => {
         user: {
           id: user.id,
           email: user.email,
-          firstName: user.first_name,
-          lastName: user.last_name,
+          firstName: user.firstName,
+          lastName: user.lastName,
           role: user.role
         }
       }
@@ -81,8 +81,16 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    // Verify password
-    const isPasswordValid = await User.comparePassword(password, user.password_hash);
+    // Verify password (support legacy field names)
+    const storedHash = user.passwordHash || user.password_hash;
+    if (!storedHash) {
+      logger.error('Login error: missing password hash for user', { email });
+      return res.status(500).json({
+        status: 'error',
+        message: 'Account has no password set. Please reset your password.'
+      });
+    }
+    const isPasswordValid = await User.comparePassword(password, storedHash);
     if (!isPasswordValid) {
       return res.status(401).json({
         status: 'error',
@@ -107,8 +115,8 @@ exports.login = async (req, res, next) => {
         user: {
           id: user.id,
           email: user.email,
-          firstName: user.first_name,
-          lastName: user.last_name,
+          firstName: user.firstName,
+          lastName: user.lastName,
           role: user.role
         }
       }
@@ -153,8 +161,8 @@ exports.getMe = async (req, res, next) => {
 exports.updateProfile = async (req, res, next) => {
   try {
     const updates = {
-      first_name: req.body.firstName,
-      last_name: req.body.lastName,
+      firstName: req.body.firstName,
+      lastName: req.body.lastName,
       phone: req.body.phone
     };
 

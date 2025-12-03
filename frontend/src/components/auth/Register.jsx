@@ -18,7 +18,7 @@ const Register = () => {
     studentId: ''
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -30,13 +30,18 @@ const Register = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
-    setError('');
+    setError(null);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
     // Validation
+    if (!formData.email || !formData.password || !formData.firstName || !formData.lastName) {
+      setError('Please fill in all required fields');
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
       return;
@@ -48,14 +53,17 @@ const Register = () => {
     }
 
     setLoading(true);
-    setError('');
+    setError(null);
 
     try {
       const { confirmPassword, ...registerData } = formData;
+      console.log('Attempting registration with:', { email: registerData.email });
       await register(registerData);
       navigate('/');
     } catch (err) {
-      setError(err.message || 'Registration failed. Please try again.');
+      console.error('Registration error:', err);
+      const errorMessage = err?.message || 'Registration failed. Please try again.';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -106,7 +114,14 @@ const Register = () => {
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
                 <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">
-                  {error}
+                  {typeof error === 'string' ? error : error.message}
+                  {error.errors && (
+                    <ul className="mt-2 list-disc list-inside">
+                      {error.errors.map((e, idx) => (
+                        <li key={idx}>{e.field}: {e.message}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 

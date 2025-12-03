@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, memo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiBook, FiCalendar, FiMapPin, FiClock, FiSearch, FiUsers, FiTag, FiFilter, FiChevronRight, FiArrowLeft } from 'react-icons/fi';
 
@@ -1923,10 +1924,38 @@ const CourseMaterialsPage = () => {
     }, 0);
   };
 
-  const getCurrentCourses = () => {
+  const getCurrentCourses = useMemo(() => {
     if (!selectedProgram || !selectedYear) return [];
     return coursesData[selectedProgram.id]?.[selectedYear] || [];
-  };
+  }, [selectedProgram, selectedYear]);
+
+  const YearTile = memo(({ index, year, selectedProgram, coursesInYear, onSelect }) => {
+    const yearLabels = ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Fifth Year'];
+    return (
+      <motion.button
+        key={year}
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.15 }}
+        onClick={() => onSelect(year)}
+        className={`${selectedProgram.bgColor} rounded-2xl shadow p-6 text-center hover:shadow-lg transform hover:scale-[1.02] transition-transform duration-150 group`}
+     >
+        <div className={`text-5xl font-bold bg-gradient-to-r ${selectedProgram.color} bg-clip-text text-transparent mb-3`}>{year}</div>
+        <h3 className="text-lg font-bold text-gray-900 mb-2">{yearLabels[index]}</h3>
+        <p className="text-sm text-gray-600 mb-3">
+          {coursesInYear.length > 0
+            ? `${coursesInYear.length} ${coursesInYear.length === 1 ? 'Course' : 'Courses'} Available`
+            : 'No Courses Yet (Tap to continue)'}
+        </p>
+        {coursesInYear.length > 0 && (
+          <div className="flex items-center justify-center gap-2 text-sm font-semibold text-maroon-600">
+            <span>View Courses</span>
+            <FiChevronRight className="group-hover:translate-x-1 transition-transform" />
+          </div>
+        )}
+      </motion.button>
+    );
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-orange-50 to-yellow-50">
@@ -2048,36 +2077,15 @@ const CourseMaterialsPage = () => {
                   {[...Array(selectedProgram.yearsCount)].map((_, index) => {
                     const year = index + 1;
                     const coursesInYear = coursesData[selectedProgram.id]?.[year] || [];
-                    const yearLabels = ['Freshman', 'Sophomore', 'Junior', 'Senior', 'Fifth Year'];
-                    
                     return (
-                      <motion.button
+                      <YearTile
                         key={year}
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: index * 0.1 }}
-                        onClick={() => handleYearSelect(year)}
-                        disabled={coursesInYear.length === 0}
-                        className={`${selectedProgram.bgColor} rounded-2xl shadow-lg p-8 text-center hover:shadow-2xl transform hover:scale-105 transition-all duration-300 group ${
-                          coursesInYear.length === 0 ? 'opacity-50 cursor-not-allowed' : ''
-                        }`}
-                      >
-                        <div className={`text-6xl font-bold bg-gradient-to-r ${selectedProgram.color} bg-clip-text text-transparent mb-4 group-hover:scale-110 transition-transform`}>
-                          {year}
-                        </div>
-                        <h3 className="text-xl font-bold text-gray-900 mb-2">{yearLabels[index]}</h3>
-                        <p className="text-sm text-gray-600 mb-4">
-                          {coursesInYear.length > 0 
-                            ? `${coursesInYear.length} ${coursesInYear.length === 1 ? 'Course' : 'Courses'} Available`
-                            : 'No Courses Yet'}
-                        </p>
-                        {coursesInYear.length > 0 && (
-                          <div className="flex items-center justify-center gap-2 text-sm font-semibold text-maroon-600">
-                            <span>View Courses</span>
-                            <FiChevronRight className="group-hover:translate-x-1 transition-transform" />
-                          </div>
-                        )}
-                      </motion.button>
+                        index={index}
+                        year={year}
+                        selectedProgram={selectedProgram}
+                        coursesInYear={coursesInYear}
+                        onSelect={handleYearSelect}
+                      />
                     );
                   })}
                 </div>
@@ -2096,11 +2104,18 @@ const CourseMaterialsPage = () => {
                   Year {selectedYear} Courses
                 </h2>
                 <p className="text-center text-gray-600 mb-12">
-                  {getCurrentCourses().length} {getCurrentCourses().length === 1 ? 'Course' : 'Courses'} available for {selectedProgram.name} - Year {selectedYear}
+                  {getCurrentCourses.length > 0
+                    ? `${getCurrentCourses.length} ${getCurrentCourses.length === 1 ? 'Course' : 'Courses'} available for ${selectedProgram.name} - Year ${selectedYear}`
+                    : `No courses yet for ${selectedProgram.name} - Year ${selectedYear}. Check back later or contact support.`}
                 </p>
 
                 <div className="space-y-6">
-                  {getCurrentCourses().map((course, index) => (
+                  {getCurrentCourses.length === 0 ? (
+                    <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+                      <p className="text-gray-700 mb-4">We don't have courses listed for this year yet.</p>
+                      <Link to="/contact" className="inline-block bg-maroon-600 text-white px-6 py-3 rounded-full hover:bg-maroon-700">Contact Support</Link>
+                    </div>
+                  ) : getCurrentCourses.map((course, index) => (
                     <motion.div
                       key={index}
                       initial={{ opacity: 0, y: 20 }}

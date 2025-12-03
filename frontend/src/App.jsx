@@ -31,6 +31,7 @@ import SellPage from './pages/SellPage';
 import StudentDiscountsPage from './pages/StudentDiscountsPage';
 import CourseMaterialsPage from './pages/CourseMaterialsPage';
 import AdminPage from './pages/AdminPage';
+import TermsAndConditionsPage from './pages/TermsAndConditionsPage';
 
 function Layout({ children }) {
   const location = useLocation();
@@ -74,6 +75,7 @@ function App() {
               <Route path="/discounts" element={<StudentDiscountsPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/contact" element={<ContactPage />} />
+              <Route path="/terms" element={<TermsAndConditionsPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
 

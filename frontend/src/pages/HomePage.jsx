@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { toast } from 'react-toastify';
 import { 
   FiShoppingBag, FiTrendingUp, FiAward, FiBook, 
   FiPackage, FiClock, FiStar, FiArrowRight,
@@ -8,9 +11,12 @@ import {
 } from 'react-icons/fi';
 
 const HomePage = () => {
+  const { isAuthenticated } = useAuth();
+  const { addToCart } = useCart();
   const categories = [
     {
       name: 'Textbooks',
+      slug: 'textbooks',
       icon: <FiBook className="w-8 h-8" />,
       image: 'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&h=600&fit=crop',
       count: '500+ Books',
@@ -18,6 +24,7 @@ const HomePage = () => {
     },
     {
       name: 'Stationery',
+      slug: 'stationery',
       icon: <FiPackage className="w-8 h-8" />,
       image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&h=600&fit=crop',
       count: '200+ Items',
@@ -25,6 +32,7 @@ const HomePage = () => {
     },
     {
       name: 'Electronics',
+      slug: 'electronics',
       icon: <FiZap className="w-8 h-8" />,
       image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=800&h=600&fit=crop',
       count: '150+ Products',
@@ -32,6 +40,7 @@ const HomePage = () => {
     },
     {
       name: 'Apparel',
+      slug: 'apparel',
       icon: <FiShoppingBag className="w-8 h-8" />,
       image: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&h=600&fit=crop',
       count: '300+ Items',
@@ -202,7 +211,7 @@ const HomePage = () => {
                   <FiArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <Link
-                  to="/products"
+                  to="/rental"
                   className="px-8 py-4 bg-white/10 backdrop-blur-lg border-2 border-white/50 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"
                 >
                   Rent Textbooks
@@ -285,21 +294,23 @@ const HomePage = () => {
                 whileHover={{ y: -10 }}
                 className="group relative overflow-hidden rounded-2xl shadow-lg cursor-pointer"
               >
-                <div className="aspect-w-4 aspect-h-5">
+                <Link to={`/products?category=${category.slug}`} className="block">
+                  <div className="aspect-w-4 aspect-h-5">
                   <img
                     src={category.image}
                     alt={category.name}
                     className="object-cover w-full h-64 transform group-hover:scale-110 transition-transform duration-500"
                   />
-                </div>
-                <div className={`absolute inset-0 bg-gradient-to-t ${category.color} opacity-60 group-hover:opacity-70 transition-opacity`}></div>
-                <div className="absolute inset-0 flex flex-col justify-end p-6 text-white">
-                  <div className="transform group-hover:-translate-y-2 transition-transform duration-300">
-                    {category.icon}
-                    <h3 className="text-2xl font-bold mt-2">{category.name}</h3>
-                    <p className="text-sm opacity-90">{category.count}</p>
                   </div>
-                </div>
+                  <div className={`absolute inset-0 bg-gradient-to-t ${category.color} opacity-60 group-hover:opacity-70 transition-opacity`}></div>
+                  <div className="absolute inset-0 flex flex-col justify-end p-6 text-white">
+                    <div className="transform group-hover:-translate-y-2 transition-transform duration-300">
+                      {category.icon}
+                      <h3 className="text-2xl font-bold mt-2">{category.name}</h3>
+                      <p className="text-sm opacity-90">{category.count}</p>
+                    </div>
+                  </div>
+                </Link>
               </motion.div>
             ))}
           </div>
@@ -335,46 +346,67 @@ const HomePage = () => {
                   {product.badge}
                 </div>
 
-                <div className="relative overflow-hidden">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="object-cover w-full h-64 transform group-hover:scale-110 transition-transform duration-500"
-                  />
-                </div>
+                <Link to={`/products/${product.slug || product.id}`}>
+                  <div className="relative overflow-hidden">
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      className="object-cover w-full h-64 transform group-hover:scale-110 transition-transform duration-500"
+                    />
+                  </div>
+                </Link>
 
                 <div className="p-6">
-                  <div className="flex items-center mb-2">
-                    {[...Array(5)].map((_, i) => (
-                      <FiStar
-                        key={i}
-                        className={`w-4 h-4 ${
-                          i < Math.floor(product.rating)
-                            ? 'text-yellow-400 fill-current'
-                            : 'text-gray-300'
-                        }`}
-                      />
-                    ))}
-                    <span className="ml-2 text-sm text-gray-600">({product.reviews})</span>
-                  </div>
-
-                  <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-maroon-600 transition-colors">
-                    {product.name}
-                  </h3>
-                  <p className="text-sm text-gray-600 mb-4">{product.author}</p>
-
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <span className="text-2xl font-bold text-maroon-600">
-                        ₱{product.price}
-                      </span>
-                      <span className="ml-2 text-sm text-gray-400 line-through">
-                        ₱{product.originalPrice}
-                      </span>
+                  <Link to={`/products/${product.slug || product.id}`}>
+                    <div className="flex items-center mb-2">
+                      {[...Array(5)].map((_, i) => (
+                        <FiStar
+                          key={i}
+                          className={`w-4 h-4 ${
+                            i < Math.floor(product.rating)
+                              ? 'text-yellow-400 fill-current'
+                              : 'text-gray-300'
+                          }`}
+                        />
+                      ))}
+                      <span className="ml-2 text-sm text-gray-600">({product.reviews})</span>
                     </div>
-                  </div>
 
-                  <button className="w-full py-3 bg-maroon-600 text-white rounded-xl font-semibold hover:bg-maroon-700 transform hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-2 btn-shine">
+                    <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-maroon-600 transition-colors">
+                      {product.name}
+                    </h3>
+                    <p className="text-sm text-gray-600 mb-4">{product.author}</p>
+
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <span className="text-2xl font-bold text-maroon-600">
+                          ₱{product.price}
+                        </span>
+                        <span className="ml-2 text-sm text-gray-400 line-through">
+                          ₱{product.originalPrice}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
+
+                  <button 
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      try {
+                        await addToCart({
+                          id: product.id,
+                          name: product.name,
+                          price: product.price,
+                          image: product.image,
+                          author: product.author
+                        }, 1);
+                      } catch (error) {
+                        console.error('Failed to add to cart:', error);
+                      }
+                    }}
+                    className="w-full py-3 bg-maroon-600 text-white rounded-xl font-semibold hover:bg-maroon-700 transform hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-2 btn-shine"
+                  >
                     <FiShoppingBag className="w-5 h-5" />
                     <span>Add to Cart</span>
                   </button>
@@ -385,7 +417,7 @@ const HomePage = () => {
 
           <div className="text-center mt-12">
             <Link
-              to="/products"
+              to="/products?category=textbooks"
               className="inline-flex items-center space-x-2 px-8 py-4 bg-maroon-600 text-white rounded-xl font-semibold hover:bg-maroon-700 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
             >
               <span>View All Products</span>
@@ -497,12 +529,14 @@ const HomePage = () => {
               Join thousands of students who trust Unimart for their academic needs
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <Link
-                to="/register"
-                className="px-8 py-4 bg-white text-maroon-600 rounded-xl font-semibold hover:bg-gray-100 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
-              >
-                Create Account
-              </Link>
+              {!isAuthenticated && (
+                <Link
+                  to="/register"
+                  className="px-8 py-4 bg-white text-maroon-600 rounded-xl font-semibold hover:bg-gray-100 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
+                >
+                  Create Account
+                </Link>
+              )}
               <Link
                 to="/products"
                 className="px-8 py-4 bg-white/10 backdrop-blur-lg border-2 border-white/50 rounded-xl font-semibold hover:bg-white/20 transition-all duration-300"

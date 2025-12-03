@@ -1,0 +1,16 @@
+{
+  "name": "unimart-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Root package to orchestrate frontend and backend dev scripts",
+  "scripts": {
+    "dev": "concurrently -c yellow,cyan \"npm run dev --prefix backend\" \"npm run start --prefix frontend\"",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run start --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "start": "npm run start --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
